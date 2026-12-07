@@ -3,8 +3,17 @@ defmodule AdaptiveDemoWeb.BoardLive do
 
   use AdaptiveLiveView,
     adapter: AdaptiveDemo.LiveAdapter,
+    state: :canonical,
     only: [:adaptive],
-    pause_refresh: [:board_changed]
+    pause_refresh: [:board_changed],
+    # The capacity controls must reach the server even while it is degraded.
+    except: ["capacity", "simulate_pressure"],
+    # The demo rotates identity without renewing the session, so it names the scope.
+    scope: :adaptive_scope,
+    labels: %{
+      "invalid_text" => "Enter between 1 and 60 characters.",
+      "invalid_target_or_payload" => "This room does not accept messages."
+    }
 
   alias AdaptiveDemo.Board
   alias AdaptiveDemoWeb.PingComponent
@@ -64,6 +73,8 @@ defmodule AdaptiveDemoWeb.BoardLive do
       {:ok, redirect(socket, to: ~p"/")}
     end
   end
+
+  def adaptive_scope(_params, %{"demo_actor" => actor}), do: "demo-board:" <> actor
 
   @impl true
   def handle_info(:board_changed, socket) do

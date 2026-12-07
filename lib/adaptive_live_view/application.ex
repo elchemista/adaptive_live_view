@@ -7,6 +7,7 @@ defmodule AdaptiveLiveView.Application do
     # The admission table belongs to this long-lived process, so permits and
     # the published budget survive a governor restart.
     AdaptiveLiveView.Governor.create_table()
+    AdaptiveLiveView.Replays.create_table()
 
     children = [
       {Phoenix.PubSub, name: AdaptiveLiveView.PubSub},

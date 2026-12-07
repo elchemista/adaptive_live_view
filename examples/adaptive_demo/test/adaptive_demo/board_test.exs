@@ -65,7 +65,7 @@ defmodule AdaptiveDemo.BoardTest do
     replacement = Board.new_session(actor)
     assert %{profile: "Guest", liked: false} = Board.state(replacement)
 
-    assert {:rejected, "session_expired"} =
+    assert {:rejected, "unauthorized"} =
              Board.apply_operation(actor, operation("send_message", "general", "After logout"))
 
     assert %{messages: []} = Board.state(replacement)

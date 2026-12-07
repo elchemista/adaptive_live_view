@@ -49,7 +49,9 @@ defmodule AdaptiveLiveView.Gateway do
               results = apply_operations(operations, policies, adapter, context)
               reply = %{results: results, budget: budget}
 
-              if params["state"] == true or Enum.any?(results, &(&1.status in ~w(committed conflict))),
+              # The canonical state reaches the page through the LiveView's own
+              # re-render, as a patch; a full copy only when the browser asks.
+              if params["state"] == true,
                 do: put_state(reply, adapter, context),
                 else: reply
 

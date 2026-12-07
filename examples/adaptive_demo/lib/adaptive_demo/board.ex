@@ -86,7 +86,7 @@ defmodule AdaptiveDemo.Board do
           if authorized?(actor) do
             deduplicate(actor, operation, fingerprint)
           else
-            {:rejected, "session_expired", false}
+            {:rejected, "unauthorized", false}
           end
         end,
         mode: :immediate

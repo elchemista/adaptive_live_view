@@ -39,8 +39,8 @@ export async function openDemo(page, route = "/") {
 }
 
 export function canonicalState(page) {
-  return page.locator("[data-adaptive-state]").evaluate((element) =>
-    JSON.parse(element.dataset.adaptiveState)
+  return page.locator("[phx-hook=AdaptiveLiveView]").evaluate((element) =>
+    element.adaptiveState ?? JSON.parse(element.dataset.adaptiveState)
   );
 }
 

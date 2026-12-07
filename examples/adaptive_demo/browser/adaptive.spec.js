@@ -308,7 +308,81 @@ test("rolls back a rejected message and restores its draft", async ({ page }) =>
   await ui.setCapacity("recovery");
   await expect(ui.pending).toHaveText("0");
   await expect(ui.status).toHaveAttribute("data-status", "error");
+  await expect(ui.status).toHaveAttribute("data-reason", "invalid_target_or_payload");
+  await expect(ui.status).toHaveText("This room does not accept messages.");
   await expect(ui.message(message)).toHaveCount(0);
   await expect(ui.messageInput).toHaveValue(message);
+  await ui.setCapacity("normal");
+});
+
+test("exposes reasons as codes and renders the configured labels", async ({ page }) => {
+  const ui = await openDemo(page);
+  await ui.setCapacity("normal");
+  const region = page.locator('[phx-hook="AdaptiveLiveView"]');
+  await expect(region).toHaveAttribute("data-mode", "normal");
+  await expect(region).toHaveAttribute("data-storage", "indexeddb");
+  await expect(ui.mode).toHaveText("Online");
+
+  await ui.profileInput.fill("x".repeat(61));
+  await expect(ui.profileError).toHaveAttribute("data-reason", "too_long");
+  await expect(ui.profileError).toHaveText("Use at most 60 characters.");
+  await ui.profileInput.fill("");
+  await expect(ui.profileError).toHaveAttribute("data-reason", "required");
+  await ui.profileInput.fill("Valid");
+  await expect(ui.profileError).not.toHaveAttribute("data-reason");
+  await expect(ui.profileError).toBeEmpty();
+
+  await ui.setCapacity("degraded");
+  await expect(ui.mode).toHaveText("Limited");
+  await ui.setCapacity("normal");
+});
+
+test("keeps deferred actions working in memory when IndexedDB is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new DOMException("Test: storage disabled", "SecurityError");
+    };
+  });
+  const ui = await openDemo(page);
+  await ui.setCapacity("degraded");
+  const region = page.locator('[phx-hook="AdaptiveLiveView"]');
+  const name = `Memory ${randomUUID().slice(0, 8)}`;
+
+  await saveProfile(ui, name);
+  await expect(region).toHaveAttribute("data-storage", "memory");
+  await expect(ui.pending).toHaveText("1");
+  await expect(ui.status).toHaveAttribute("data-status", "saved");
+  await expect(ui.status).toHaveText("Saved in this tab");
+
+  await ui.setCapacity("recovery");
+  await expect(ui.pending).toHaveText("0");
+  await expect.poll(() => canonicalState(page)).toMatchObject({ profile: name });
+  await ui.setCapacity("normal");
+});
+
+test("LiveView keeps patching the page while pending values stay on screen", async ({ page }) => {
+  const ui = await openDemo(page);
+  await ui.setCapacity("degraded");
+  const name = `Pending ${randomUUID().slice(0, 8)}`;
+  await saveProfile(ui, name);
+  await expect(ui.pending).toHaveText("1");
+
+  // A parent re-render: LiveView diffs the whole view, including the profile.
+  await page.locator("#pressure-high").click();
+  await expect(page.locator("#server-pressure")).toHaveText("95%");
+  await expect(ui.profile).toHaveText(name);
+  const pings = Number(await ui.pings.textContent());
+  await ui.ping.click();
+  await expect(ui.pings).toHaveText(String(pings + 1));
+  await expect(ui.profile).toHaveText(name);
+  await expect(ui.pending).toHaveText("1");
+  await expect(ui.mode).toHaveAttribute("data-mode", "degraded");
+  await expect(ui.profileSave).toBeEnabled();
+  await expect(page.locator('[phx-hook="AdaptiveLiveView"]')).toHaveAttribute("data-adaptive-ready", "true");
+
+  await page.locator("#pressure-low").click();
+  await ui.setCapacity("recovery");
+  await expect(ui.pending).toHaveText("0");
+  await expect.poll(() => canonicalState(page)).toMatchObject({ profile: name });
   await ui.setCapacity("normal");
 });

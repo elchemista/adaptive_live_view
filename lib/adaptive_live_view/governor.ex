@@ -171,7 +171,7 @@ defmodule AdaptiveLiveView.Governor do
 
   defp consume(kind, budget, amount, limit) do
     now = now()
-    window = div(now, @window_ms)
+    window = Integer.floor_div(now, @window_ms)
     key = {kind, budget.revision, window}
     used = :ets.update_counter(@table, key, {2, amount}, {key, 0})
 
@@ -186,14 +186,14 @@ defmodule AdaptiveLiveView.Governor do
   end
 
   defp refund(kind, budget, amount) do
-    key = {kind, budget.revision, div(now(), @window_ms)}
+    key = {kind, budget.revision, Integer.floor_div(now(), @window_ms)}
     :ets.update_counter(@table, key, {2, -amount}, {key, amount})
   end
 
   defp prune_windows(kind, {kind, revision, window}) do
     :ets.select_delete(@table, [
-      {{{kind, :"$1", :"$2"}, :_}, [{:orelse, {:"=/=", :"$1", revision}, {:"=/=", :"$2", window}}],
-       [true]}
+      {{{kind, :"$1", :"$2"}, :_},
+       [{:orelse, {:"=/=", :"$1", revision}, {:"=/=", :"$2", window}}], [true]}
     ])
   end
 
@@ -230,7 +230,7 @@ defmodule AdaptiveLiveView.Governor do
   def handle_call(:diagnostics, _from, state) do
     time = now()
     capacity = Capacity.expire_reports(state.capacity, time)
-    window = div(time, @window_ms)
+    window = Integer.floor_div(time, @window_ms)
 
     diagnostics = %{
       budget: budget_for(state),

@@ -38,14 +38,7 @@
     <p>Server version <output id="canonical-version">{@canonical.version}</output></p>
   </section>
 
-  <.adaptive_region
-    :if={@live_action == :adaptive}
-    id="adaptive-board"
-    view={__MODULE__}
-    scope={"demo-board:" <> @demo_actor}
-    state={@canonical}
-    budget={@adaptive_budget}
-  >
+  <div :if={@live_action == :adaptive} id="adaptive-board">
     <div class="sync" aria-live="polite">
       <span id="adaptive-mode" data-adaptive-mode>Connecting</span>
       <span id="adaptive-status" data-adaptive-status></span>
@@ -99,7 +92,7 @@
         <p class="error" data-adaptive-error="messages" aria-live="polite"></p>
       </section>
     </div>
-  </.adaptive_region>
+  </div>
 
   <div :if={@live_action == :baseline} class="panels">
     <section>

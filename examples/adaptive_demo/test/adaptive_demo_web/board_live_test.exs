@@ -12,7 +12,7 @@ defmodule AdaptiveDemoWeb.BoardLiveTest do
 
   test "mounts the adaptive board with an ordinary component event", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
-    assert has_element?(view, "#adaptive-board[phx-hook=AdaptiveLiveView]")
+    assert has_element?(view, "[phx-hook=AdaptiveLiveView]")
 
     view |> element("#server-ping") |> render_click()
     assert has_element?(view, "#server-pings", "1")
@@ -44,17 +44,20 @@ defmodule AdaptiveDemoWeb.BoardLiveTest do
 
     assert_reply view, %{
       budget: %{mode: "recovery"},
-      results: [%{op_id: ^operation_id, status: "committed"}],
-      state: %{profile: "Adaptive"}
+      results: [%{op_id: ^operation_id, status: "committed"}]
     }
 
-    assert has_element?(view, "#adaptive-board[data-adaptive-state*=Adaptive]")
+    # The canonical change reaches the page as a patch, not as the whole state.
+    assert has_element?(view, "[phx-hook=AdaptiveLiveView][data-adaptive-patch*=Adaptive]")
+    refute has_element?(view, "[phx-hook=AdaptiveLiveView][data-adaptive-state*=Adaptive]")
+    assert has_element?(view, "#profile-value", "Adaptive")
     assert has_element?(view, "#canonical-version", "1")
   end
 
   test "submits the same profile mutation using native LiveView", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/baseline")
     refute has_element?(view, "#adaptive-board")
+    refute has_element?(view, "[phx-hook=AdaptiveLiveView]")
 
     view |> form("#profile-form", %{name: "Baseline"}) |> render_submit()
     assert has_element?(view, "#profile-value", "Baseline")
@@ -76,15 +79,15 @@ defmodule AdaptiveDemoWeb.BoardLiveTest do
 
     baseline |> form("#message-form", %{message: "Refresh after pressure"}) |> render_submit()
     assert has_element?(baseline, "#message-list li", "Refresh after pressure")
-    refute has_element?(first, "#adaptive-board[data-adaptive-state*=Refresh]")
-    refute has_element?(second, "#adaptive-board[data-adaptive-state*=Refresh]")
+    refute has_element?(first, "#message-list li", "Refresh after pressure")
+    refute has_element?(second, "#message-list li", "Refresh after pressure")
 
     first |> element("#pressure-low") |> render_click()
     assert_push_event first, "adaptive:capacity", %{mode: "recovery", limit: 2}, 2_500
     assert_push_event second, "adaptive:capacity", %{mode: "recovery", limit: 2}
     assert_push_event second, "adaptive:capacity", %{mode: "normal"}, 2_500
 
-    assert has_element?(first, "#adaptive-board[data-adaptive-state*=Refresh]")
-    assert has_element?(second, "#adaptive-board[data-adaptive-state*=Refresh]")
+    assert has_element?(first, "#message-list li", "Refresh after pressure")
+    assert has_element?(second, "[phx-hook=AdaptiveLiveView][data-adaptive-patch*=Refresh]")
   end
 end
